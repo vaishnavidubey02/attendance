@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library attendance</title>
+<meta name="claude:search" content="A one-tap helper that opens a library attendance Google Form already filled in. You save your details once, then tap to open the form with the current in time.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#eef2ee;--card:#fff;--ink:#17261f;--line:#b9c7bd;--go:#1f6b4a;--on:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111a15;--card:#1a261f;--ink:#e6efe9;--line:#3b4d42;--go:#7fd1a8;--on:#0d2418}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111a15;--card:#1a261f;--ink:#e6efe9;--line:#3b4d42;--go:#7fd1a8;--on:#0d2418}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.25rem}
+h1{font:600 1.6rem Georgia,serif;margin:0 0 1rem}
+#go{display:block;text-align:center;background:var(--go);color:var(--on);padding:1.2rem;border-radius:12px;font-size:1.2rem;font-weight:700;text-decoration:none}
+details{margin-top:1rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.75rem}
+summary{cursor:pointer;font-weight:600}
+label{display:block;margin-top:.7rem}
+input,select,textarea,button{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem}
+code{display:block;overflow-x:auto;white-space:pre;padding:.5rem;border:1px dashed var(--line);margin:.5rem 0}
+#msg{min-height:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Library attendance</h1>
+<a id="go" href="#" target="_blank" rel="noopener">Open filled form</a>
+<p id="msg" role="status"></p>
+
+<details id="mine" open><summary>My details</summary>
+<label>Name <input id="name"></label>
+<label>Registration slip number <input id="reg"></label>
+<label>Registration date <input id="date" type="date"></label>
+<label>Membership slip number <input id="slip"></label>
+<label>Membership month <select id="month"><option value="">Choose</option></select></label>
+<label>Out time <input id="out" type="time" value="18:00"></label>
+</details>
+
+<details id="setup" hidden><summary>One-time form setup</summary>
+<p>On a laptop, open the form, press F12, choose Console, paste this line and press Enter. It copies the question IDs.</p>
+<code>copy(JSON.stringify(FB_PUBLIC_LOAD_DATA_[1][1].map(q=>[q[1],q[4]?.[0]?.[0]])))</code>
+<label>Paste the copied text here <textarea id="ids" rows="4"></textarea></label>
+</details>
+</main>
+<script>
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdZer1yIYZUDVPBwuipi3bSqIPj9KF2IroSpHMNTU6FBiqbYw/viewform";
+const TITLES={name:"user name",reg:"registration slip number",date:"registration date",slip:"membership slip number",month:"membership month",in:"in time",out:"out time"};
+const $=id=>document.getElementById(id);
+const DEFAULT_IDS='[["User Name ",796000856],["Registration Slip Number",1780636918],["Registration Date",1832825393],["Membership Slip Number ",1861320739],["Membership Month",463437126],["In Time",725284463],["Out Time",1339413679]]';
+const fields=["name","reg","date","slip","month","out","ids"];
+"January February March April May June July August September October November December".split(" ").forEach(m=>$("month").add(new Option(m,m)));
+try{const s=JSON.parse(localStorage.getItem("att")||"{}");fields.forEach(f=>{if(s[f])$(f).value=s[f]})}catch(e){}
+
+function entryIds(){
+  try{
+    const map={};
+    JSON.parse($("ids").value.trim()||DEFAULT_IDS).forEach(([t,id])=>{
+      for(const k in TITLES) if(String(t).trim().toLowerCase()===TITLES[k]) map[k]=id;
+    });
+    return Object.keys(map).length===7?map:null;
+  }catch(e){return null}
+}
+function save(){
+  try{localStorage.setItem("att",JSON.stringify(Object.fromEntries(fields.map(f=>[f,$(f).value]))))}catch(e){}
+}
+fields.forEach(f=>$(f).addEventListener("input",()=>{save();$("msg").textContent=""}));
+if(entryIds()&&fields.slice(0,6).every(f=>$(f).value))$("mine").open=false;
+
+$("go").addEventListener("click",e=>{
+  const ids=entryIds();
+  const missing=fields.slice(0,6).some(f=>!$(f).value);
+  if(!ids||missing){
+    e.preventDefault();
+    $("msg").textContent=missing?"Fill in all your details first.":"Finish the one-time form setup below. The pasted text must cover all 7 questions.";
+    (missing?$("mine"):$("setup")).open=true;
+    return;
+  }
+  const n=new Date(),p=x=>String(x).padStart(2,"0");
+  const q=new URLSearchParams({usp:"pp_url"});
+  for(const k in ids) q.set("entry."+ids[k],k==="in"?p(n.getHours())+":"+p(n.getMinutes()):$(k).value);
+  $("go").href=FORM+"?"+q;
+  $("msg").textContent="Check the form, then press Submit.";
+});
+</script>
+</body>
+</html>
