@@ -35,7 +35,6 @@ code{display:block;overflow-x:auto;white-space:pre;padding:.5rem;border:1px dash
 <label>Registration date <input id="date" type="date"></label>
 <label>Membership slip number <input id="slip"></label>
 <label>Membership month <select id="month"><option value="">Choose</option></select></label>
-<label>Out time <input id="out" type="time" value="18:00"></label>
 </details>
 
 <details id="setup" hidden><summary>One-time form setup</summary>
@@ -49,7 +48,7 @@ const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdZer1yIYZUDVPBwuipi3bSqIPj
 const TITLES={name:"user name",reg:"registration slip number",date:"registration date",slip:"membership slip number",month:"membership month",in:"in time",out:"out time"};
 const $=id=>document.getElementById(id);
 const DEFAULT_IDS='[["User Name ",796000856],["Registration Slip Number",1780636918],["Registration Date",1832825393],["Membership Slip Number ",1861320739],["Membership Month",463437126],["In Time",725284463],["Out Time",1339413679]]';
-const fields=["name","reg","date","slip","month","out","ids"];
+const fields=["name","reg","date","slip","month","ids"];
 "January February March April May June July August September October November December".split(" ").forEach(m=>$("month").add(new Option(m,m)));
 try{const s=JSON.parse(localStorage.getItem("att")||"{}");fields.forEach(f=>{if(s[f])$(f).value=s[f]})}catch(e){}
 
@@ -66,11 +65,11 @@ function save(){
   try{localStorage.setItem("att",JSON.stringify(Object.fromEntries(fields.map(f=>[f,$(f).value]))))}catch(e){}
 }
 fields.forEach(f=>$(f).addEventListener("input",()=>{save();$("msg").textContent=""}));
-if(entryIds()&&fields.slice(0,6).every(f=>$(f).value))$("mine").open=false;
+if(entryIds()&&fields.slice(0,5).every(f=>$(f).value))$("mine").open=false;
 
 $("go").addEventListener("click",e=>{
   const ids=entryIds();
-  const missing=fields.slice(0,6).some(f=>!$(f).value);
+  const missing=fields.slice(0,5).some(f=>!$(f).value);
   if(!ids||missing){
     e.preventDefault();
     $("msg").textContent=missing?"Fill in all your details first.":"Finish the one-time form setup below. The pasted text must cover all 7 questions.";
@@ -79,7 +78,7 @@ $("go").addEventListener("click",e=>{
   }
   const n=new Date(),p=x=>String(x).padStart(2,"0");
   const q=new URLSearchParams({usp:"pp_url"});
-  for(const k in ids) q.set("entry."+ids[k],k==="in"?p(n.getHours())+":"+p(n.getMinutes()):$(k).value);
+  for(const k in ids) if(k!=="out") q.set("entry."+ids[k],k==="in"?p(n.getHours())+":"+p(n.getMinutes()):$(k).value);
   $("go").href=FORM+"?"+q;
   $("msg").textContent="Check the form, then press Submit.";
 });
